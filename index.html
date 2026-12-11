@@ -202,10 +202,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <textarea id="js" spellcheck="false"></textarea>
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="cp('js')">Copy JSON</button><button onclick="loadJ()">Load JSON from box</button><button onclick="$('#js').value=svgStr();cp('js')">Copy SVG</button><button onclick="$('#modal').style.display='none'" style="margin-left:auto">Close</button></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<<<<<<< HEAD
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-=======
->>>>>>> f2f0892b56dd30bdca7405ada80eb2abc1f91a2b
 <script src="./supabase-config.js"></script>
 <script>
 const $=s=>document.querySelector(s),svg=$('#cv'),world=$('#world'),ta=$('#ta');
@@ -213,7 +210,7 @@ let S=[],L=[],sel=new Set(),view={x:40,y:30,z:1},nid=1,grid=true,lineType='elbow
 const uid=()=>'i'+(nid++),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),sn=v=>grid?Math.round(v/10)*10:v;
 const SW=['#ffffff','#dfe3e8','#e2f7e1','#ffe03c','#b832e8','#e8e0c4','#1473e6','#d4520a','#555a60','#85775a','#fffbc7','#fdecec','#ffd117','#e81c1c','#ff6b6b','#000000'];
 const SH=[['rect','Process'],['round','Rounded'],['term','Start/End'],['diamond','Decision'],['hex','Prepare'],['para','Data'],['cyl','Database'],['doc','Document'],['dshape','Delay'],['circle','Connector'],['cloud','Cloud'],['sticky','Note'],['lane','Swimlane']];
-const DS={diamond:[130,80],circle:[60,60],sticky:[130,110],lane:[480,240],cyl:[90,80],term:[120,48],hdiv:[300,12],vdiv:[12,200],cloud:[130,80]};
+const DS={org:[300,260],diamond:[130,80],circle:[60,60],sticky:[130,110],lane:[480,240],cyl:[90,80],term:[120,48],hdiv:[300,12],vdiv:[12,200],cloud:[130,80]};
 const DF={term:'#dfe3e8',diamond:'#fffbc7',sticky:'#ffe03c',lane:'#e2f7e1',cyl:'#e2f7e1',hex:'#fdecec'};
 const LT=[['straight','Straight line','M3 17L17 3'],['elbow','Elbow line','M3 17V9H17V3'],['curve','Bendy line','M3 17C3 4 17 16 17 3'],['cyc','Cyclical line','M4 14C4 2 16 2 16 14M16 14l-3-3M4 14l3-3']];
 function geo0(t,w,h,a){const P=p=>`<polygon points="${p.map(q=>q.join(',')).join(' ')}" ${a}/>`;switch(t){
@@ -236,9 +233,75 @@ function wrap(t,n){return t.split('\n').flatMap(p=>{const o=[];let c='';for(cons
 const IMG=s=>`<rect width="${s.w}" height="${s.h}" fill="transparent"${s.sw?` stroke="${s.stroke}" stroke-width="${s.sw}"`:''}/><image href="${s.src||''}" width="${s.w}" height="${s.h}" preserveAspectRatio="xMidYMid meet"/>`;
 function pickImg(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>i.files[0]&&addImg(i.files[0]);i.click()}
 function addImg(f,at){if(!/^image\//.test(f.type))return toast('That file is not an image.','err');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const src=c.toDataURL('image/webp',.82),z=Math.min(1,320/Math.max(c.width,c.height)),w=Math.round(c.width*z),h=Math.round(c.height*z),b=svg.getBoundingClientRect(),p=at||wpt({clientX:b.left+b.width/2,clientY:b.top+b.height/2});const s=add('img',sn(p.x-w/2),sn(p.y-h/2),{w,h,src,sw:0});sel=new Set([s.id]);commit();render()};im.onerror=()=>toast('Could not read that image.','err');im.src=r.result};r.readAsDataURL(f)}
+/* ===== Org chart ===== */
+const OGX=28,OGY=48,OPAD=28,ocut=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
+function orgCard(o){return o.lay=='left'?[216,76]:[136,132]}
+function orgId(){return'o'+Math.random().toString(36).slice(2,9)}
+function orgInit(){const a=orgId(),b=orgId(),c=orgId();return{lay:'top',shp:'circle',nodes:[{id:a,n:'Norma Perry',r:'CEO',p:'',ph:''},{id:b,n:'Russell Ross',r:'VP Engineering',p:a,ph:''},{id:c,n:'Erica Romaguera',r:'VP Product',p:a,ph:''}]}}
+function orgSub(o,id){const out=new Set([id]);let ch=true;while(ch){ch=false;o.nodes.forEach(n=>{if(!out.has(n.id)&&out.has(n.p)){out.add(n.id);ch=true}})}return out}
+function orgLay(s,opt){const o=s.org,[cw,ch]=orgCard(o),ids=new Set(o.nodes.map(n=>n.id)),sk=opt&&opt.skip,kids={'':[]};
+o.nodes.forEach(n=>{if(sk&&sk.has(n.id))return;const p=n.p&&ids.has(n.p)?n.p:'';(kids[p]=kids[p]||[]).push(n.id)});
+if(opt&&opt.ghost){const a=kids[opt.ghost.p]=kids[opt.ghost.p]||[];a.splice(Math.min(opt.ghost.i,a.length),0,'__g')}
+const wd={},tot=id=>{const k=kids[id]||[];return k.reduce((a,c)=>a+W(c),0)+Math.max(0,k.length-1)*OGX},W=id=>wd[id]!=null?wd[id]:(wd[id]=Math.max(cw,tot(id))),pos={};let maxD=0;
+const place=(id,x0,d)=>{const k=kids[id]||[],w=W(id);maxD=Math.max(maxD,d);pos[id]={x:x0+(w-cw)/2,y:d*(ch+OGY)};let x=x0+(w-tot(id))/2;k.forEach(c=>{place(c,x,d+1);x+=W(c)+OGX})};
+let x=0;(kids['']||[]).forEach(r=>{place(r,x,0);x+=W(r)+OGX});const tw=Math.max(cw,x-OGX);
+Object.keys(pos).forEach(k=>{pos[k].x+=OPAD;pos[k].y+=OPAD});
+return{pos,kids,w:Math.round(tw+OPAD*2),h:Math.round((maxD+1)*ch+maxD*OGY+OPAD*2),cw,ch}}
+function orgFit(s){const L=orgLay(s);s.w=L.w;s.h=L.h}
+function orgCardSvg(s,n,sl){const o=s.org,left=o.lay=='left',[cw,ch]=orgCard(o),fill=s.fill||'#fff',stroke=sl?'#1473e6':(s.stroke||'#333'),sw=sl?2.2:(s.sw||1.5),cid=`ocp-${s.id}-${n.id}`,sq=o.shp=='square',ps=left?48:56,px=left?14:(cw-ps)/2,py=left?(ch-ps)/2:14;
+const clip=sq?`<rect x="${px}" y="${py}" width="${ps}" height="${ps}" rx="4"/>`:`<circle cx="${px+ps/2}" cy="${py+ps/2}" r="${ps/2}"/>`;
+const pic=n.ph?`<image href="${n.ph}" x="${px}" y="${py}" width="${ps}" height="${ps}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid})"/>`:`<g clip-path="url(#${cid})"><rect x="${px}" y="${py}" width="${ps}" height="${ps}" fill="#e5e7eb"/><circle cx="${px+ps/2}" cy="${py+ps*.4}" r="${ps*.19}" fill="#9ca3af"/><ellipse cx="${px+ps/2}" cy="${py+ps*.98}" rx="${ps*.36}" ry="${ps*.34}" fill="#9ca3af"/></g>`;
+const tx=left?px+ps+12:cw/2,an=left?'start':'middle',ty=left?ch/2-3:py+ps+20;
+return`<rect width="${cw}" height="${ch}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><clipPath id="${cid}">${clip}</clipPath>${pic}<text x="${tx}" y="${ty}" text-anchor="${an}" font-size="13" font-weight="700" fill="#111">${esc(ocut(n.n||'',left?17:15))}</text><text x="${tx}" y="${ty+17}" text-anchor="${an}" font-size="11" fill="#555">${esc(ocut(n.r||'',left?26:19))}</text>`}
+function orgSvg(s){const o=s.org,u=window.orgUI||{},mine=u.sid==s.id,dr=mine&&u.drag&&u.drag.on?u.drag:null,z=view.z,Ly=orgLay(s,dr?{skip:dr.sub,ghost:dr.slot}:null);
+if(Ly.w!=s.w||Ly.h!=s.h){s.w=Ly.w;s.h=Ly.h}
+const{pos,kids,cw,ch}=Ly;
+let h=`<rect width="${s.w}" height="${s.h}" rx="6" fill="#fff" fill-opacity=".01" stroke="#9aa3ad" stroke-width="1.2" stroke-dasharray="6 4"/><g style="pointer-events:none"><rect x="0" y="-19" width="66" height="18" rx="3" fill="#3b4048"/><text x="33" y="-6.5" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">Org Chart</text></g>`;
+let d='';Object.keys(kids).forEach(pid=>{const k=kids[pid];if(!pid||!k.length||!pos[pid])return;const pp=pos[pid],px=pp.x+cw/2,py=pp.y+ch,my=py+OGY/2,xs=k.map(c=>pos[c].x+cw/2);d+=`M${px} ${py}V${my}M${Math.min(px,...xs)} ${my}H${Math.max(px,...xs)}`;k.forEach((c,i)=>{d+=`M${xs[i]} ${my}V${pos[c].y}`})});
+h+=`<path d="${d}" fill="none" stroke="#6b7280" stroke-width="1.6" style="pointer-events:none"/>`;
+o.nodes.forEach(n=>{const q=pos[n.id];if(!q)return;h+=`<g data-oc="${s.id}|${n.id}" transform="translate(${q.x} ${q.y})" style="cursor:${dr?'grabbing':'pointer'}">${orgCardSvg(s,n,mine&&u.sel==n.id&&!dr)}</g>`});
+if(dr&&pos.__g){const q=pos.__g;h+=`<rect x="${q.x}" y="${q.y}" width="${cw}" height="${ch}" rx="3" fill="rgba(20,115,230,.07)" stroke="#1473e6" stroke-width="1.6" stroke-dasharray="5 4" style="pointer-events:none"/>`}
+if(dr){const n=o.nodes.find(x=>x.id==dr.nid);if(n)h+=`<g transform="translate(${dr.x-dr.off.x} ${dr.y-dr.off.y}) rotate(5 ${cw/2} ${ch/2})" style="pointer-events:none;filter:drop-shadow(3px 5px 5px rgba(0,0,0,.3))">${orgCardSvg(s,n,false)}<circle cx="${cw-4}" cy="${ch-4}" r="9" fill="#111"/><text x="${cw-4}" y="${ch-.5}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${dr.sub.size}</text></g>`}
+if(mine&&u.sel&&!dr&&!window.roMode&&!s.locked){const q=pos[u.sel];if(q){const r=9/z,off=17/z,nd=o.nodes.find(x=>x.id==u.sel),root=!nd||!nd.p||!o.nodes.some(x=>x.id==nd.p),bt=(side,x,y)=>`<g data-op="${s.id}|${u.sel}|${side}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#1473e6" stroke-width="${1.4/z}"/><path d="M${x-r*.5} ${y}H${x+r*.5}M${x} ${y-r*.5}V${y+r*.5}" stroke="#1473e6" stroke-width="${1.6/z}" fill="none"/></g>`;
+h+=bt('t',q.x+cw/2,q.y-off)+bt('b',q.x+cw/2,q.y+ch+off)+(root?'':bt('l',q.x-off,q.y+ch/2)+bt('r',q.x+cw+off,q.y+ch/2))}}
+return h}
+function orgSlot(s,vis,lp,cur){const{pos,kids,cw,ch}=vis,g=pos.__g;if(g&&cur&&lp.x>=g.x&&lp.x<=g.x+cw&&lp.y>=g.y&&lp.y<=g.y+ch)return cur;
+let best=null,bd=1e12;Object.keys(pos).forEach(id=>{if(id=='__g')return;const q=pos[id],dx=Math.max(q.x-lp.x,0,lp.x-(q.x+cw)),dy=Math.max(q.y-lp.y,0,lp.y-(q.y+ch)),dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=id}});
+if(!best)return{p:'',i:0};const q=pos[best],n=s.org.nodes.find(x=>x.id==best),rx=(lp.x-q.x)/cw,ry=(lp.y-q.y)/ch,root=!n.p||!s.org.nodes.some(x=>x.id==n.p),real=id=>(kids[id]||[]).filter(x=>x!='__g');
+if(root||ry>.62)return{p:best,i:real(best).length};const sib=real(n.p),idx=sib.indexOf(best);return{p:n.p,i:rx<.5?idx:idx+1}}
+function orgMove(s,nid,slot){const o=s.org,n=o.nodes.find(x=>x.id==nid);if(!n||orgSub(o,nid).has(slot.p))return;o.nodes=o.nodes.filter(x=>x.id!=nid);const ids=new Set(o.nodes.map(x=>x.id)),sib=o.nodes.filter(x=>(x.p&&ids.has(x.p)?x.p:'')==slot.p);n.p=slot.p;if(slot.i<sib.length)o.nodes.splice(o.nodes.indexOf(sib[slot.i]),0,n);else o.nodes.push(n);orgFit(s)}
+function orgAdd(sid,nid,side){const s=S.find(x=>x.id==sid);if(!s||!s.org||window.roMode||s.locked)return;const o=s.org,n=o.nodes.find(x=>x.id==nid);if(!n)return;if(o.nodes.length>=300){window.toast&&window.toast('An org chart can hold up to 300 people.','err');return}
+const m={id:orgId(),n:'New Employee',r:'Role',p:'',ph:''},ids=new Set(o.nodes.map(x=>x.id)),root=!n.p||!ids.has(n.p);
+if(side=='b'||(root&&(side=='l'||side=='r'))){m.p=nid;o.nodes.push(m)}else if(side=='t'){m.p=root?'':n.p;o.nodes.splice(o.nodes.indexOf(n),0,m);n.p=m.id}else{m.p=n.p;const i=o.nodes.indexOf(n);o.nodes.splice(side=='l'?i:i+1,0,m)}
+window.orgUI={sid,sel:m.id};orgFit(s);commit();render()}
+function orgDel(s,nid){const o=s.org,n=o.nodes.find(x=>x.id==nid);if(!n)return;if(o.nodes.length<2){window.toast&&window.toast('An org chart needs at least one person. Delete the whole chart instead.','err');return}
+const ids=new Set(o.nodes.map(x=>x.id)),kids=o.nodes.filter(x=>x.p==nid),root=!n.p||!ids.has(n.p);if(root&&kids.length){const f=kids[0];f.p='';kids.slice(1).forEach(k=>k.p=f.id)}else kids.forEach(k=>k.p=n.p);
+o.nodes=o.nodes.filter(x=>x.id!=nid);window.orgUI={sid:s.id,sel:null};orgFit(s);commit();render()}
+function orgDown(e,p,sid,nid){const s=S.find(q=>q.id==sid);if(!s||!s.org)return false;const n=s.org.nodes.find(q=>q.id==nid);if(!n)return false;const root=!n.p||!s.org.nodes.some(q=>q.id==n.p),now=Date.now(),L0=window._ocl||{};window._ocl={n:nid,t:now};
+sel=new Set([sid]);window.orgUI={sid,sel:nid};
+if(L0.n==nid&&now-L0.t<380){window._ocl=null;render();orgEdit(s,nid);return true}
+if(root||window.roMode||s.locked){render();return !root}
+const q0=orgLay(s).pos[nid];drag={k:'orgd',s,nid,p0:p,off:{x:p.x-s.x-q0.x,y:p.y-s.y-q0.y},on:false};render();return true}
+function orgDrop(d){if(d.on&&d.slot){orgMove(d.s,d.nid,d.slot);window.orgUI={sid:d.s.id,sel:d.nid};commit()}else window.orgUI={sid:d.s.id,sel:d.nid}}
+function orgSet(k,v){const s=S.find(x=>sel.has(x.id)&&x.t=='org'),u=window.orgUI;if(!s)return;if(k=='lay'||k=='shp'){s.org[k]=v;orgFit(s)}else if(k=='rmph'&&u&&u.sel){const n=s.org.nodes.find(x=>x.id==u.sel);if(n)n.ph=''}render();commit()}
+function orgPhoto(){const u=window.orgUI,s=S.find(x=>x.id==(u&&u.sid));if(!s||!u.sel)return;const n=s.org.nodes.find(x=>x.id==u.sel);if(!n)return;const f=document.createElement('input');f.type='file';f.accept='image/*';
+f.onchange=()=>{const file=f.files[0];if(!file||!/^image\//.test(file.type))return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(im.width,im.height);c.width=c.height=160;c.getContext('2d').drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,160,160);n.ph=c.toDataURL('image/jpeg',.85);orgFit(s);render();commit()};im.src=r.result};r.readAsDataURL(file)};f.click()}
+function orgEdit(s,nid){if(window.roMode||s.locked)return;const n=s.org.nodes.find(x=>x.id==nid);if(!n)return;document.querySelectorAll('.orged').forEach(e=>e.remove());const Ly=orgLay(s),q=Ly.pos[nid];if(!q)return;const z=view.z,left=s.org.lay=='left',d=document.createElement('div');d.className='orged';
+d.style.cssText=`position:absolute;left:${(s.x+q.x)*z+view.x}px;top:${(s.y+q.y+(left?10:Ly.ch*.5))*z+view.y}px;width:${Math.max(150,Ly.cw*z)}px;z-index:60;display:flex;flex-direction:column;gap:3px;padding:4px;background:#fff;border:1.5px solid #1473e6;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.25);box-sizing:border-box`;
+const mk=(v,ph,b)=>{const i=document.createElement('input');i.value=v;i.placeholder=ph;i.maxLength=80;i.style.cssText=`width:100%;box-sizing:border-box;border:1px solid #d5d9e0;border-radius:4px;padding:3px 5px;font:${b?'700 13px':'12px'} Poppins,sans-serif;color:#111;background:#fff`;return i},a=mk(n.n,'Name',1),b=mk(n.r,'Role',0);d.append(a,b);ta.parentNode.append(d);a.focus();a.select();
+let done=false;const fin=ok=>{if(done)return;done=true;d.remove();if(ok){n.n=a.value.trim().slice(0,80)||'New Employee';n.r=b.value.trim().slice(0,80);render();commit()}};
+d.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();fin(true)}else if(e.key=='Escape')fin(false);e.stopPropagation()};d.addEventListener('focusout',()=>setTimeout(()=>{if(!d.contains(document.activeElement))fin(true)},0))}
+function orgEditSel(){const u=window.orgUI,s=S.find(x=>x.id==(u&&u.sid));if(s&&u.sel)orgEdit(s,u.sel)}
+function orgDelSel(){const u=window.orgUI,s=S.find(x=>x.id==(u&&u.sid));if(s&&u.sel&&!window.roMode)orgDel(s,u.sel)}
+function orgClean(o){o=o&&typeof o=='object'?o:{};const out={lay:o.lay=='left'?'left':'top',shp:o.shp=='square'?'square':'circle',nodes:[]},seen=new Set();
+(Array.isArray(o.nodes)?o.nodes.slice(0,300):[]).forEach(q=>{if(!q||typeof q.id!='string'||!/^[\w-]{1,24}$/.test(q.id)||seen.has(q.id))return;seen.add(q.id);const n={id:q.id,n:String(q.n||'').slice(0,80),r:String(q.r||'').slice(0,80),p:typeof q.p=='string'?q.p:'',ph:''};if(typeof q.ph=='string'&&q.ph.length<120000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(q.ph))n.ph=q.ph;out.nodes.push(n)});
+out.nodes.forEach(n=>{if(n.p&&!seen.has(n.p))n.p=''});const par={};out.nodes.forEach(n=>par[n.id]=n.p);
+out.nodes.forEach(n=>{let c=n.id,k=0;while(c&&k<400){c=par[c];k++;if(c===n.id){n.p='';par[n.id]='';break}}});
+const roots=out.nodes.filter(n=>!n.p);if(roots.length>1)roots.slice(1).forEach(n=>n.p=roots[0].id);
+return out.nodes.length?out:orgInit()}
 function rShape(s){const a=`fill="${s.fill}" stroke="${s.t=='sticky'?'none':s.stroke}" stroke-width="${s.sw}" stroke-linejoin="round"${s.dash==1?' stroke-dasharray="8 5"':s.dash==2?' stroke-dasharray="2 5"':''}`;
 const st=(NOHIT.test(s.t)?'pointer-events:stroke;':'')+(s.t=='sticky'?'filter:drop-shadow(2px 3px 3px rgba(0,0,0,.25));':'');
-return`<g data-id="${s.id}" transform="translate(${s.x} ${s.y})${s.r?` rotate(${s.r} ${s.w/2} ${s.h/2})`:''}"${st?` style="${st}"`:''}>${s.t=='img'?IMG(s):s.t=='hdiv'||s.t=='vdiv'?geo(s.t,s.w,s.h,a).replace(/stroke="#444"/,`stroke="${s.stroke}"`):geo(s.t,s.w,s.h,a)}${txt(s)}${badges(s)}</g>`}
+return`<g data-id="${s.id}" transform="translate(${s.x} ${s.y})${s.r?` rotate(${s.r} ${s.w/2} ${s.h/2})`:''}"${st?` style="${st}"`:''}>${s.t=='org'?orgSvg(s):s.t=='img'?IMG(s):s.t=='hdiv'||s.t=='vdiv'?geo(s.t,s.w,s.h,a).replace(/stroke="#444"/,`stroke="${s.stroke}"`):geo(s.t,s.w,s.h,a)}${s.t=='org'?'':txt(s)}${badges(s)}</g>`}
 const DIR={t:[0,-1],r:[1,0],b:[0,1],l:[-1,0]};
 function rad(s){return(s.r||0)*Math.PI/180}
 function rotPt(s,x,y){const a=rad(s),c=Math.cos(a),n=Math.sin(a),dx=x-s.w/2,dy=y-s.h/2;return{x:s.x+s.w/2+dx*c-dy*n,y:s.y+s.h/2+dx*n+dy*c}}
@@ -248,8 +311,8 @@ function bnds(s){if(!s.r)return{x0:s.x,y0:s.y,x1:s.x+s.w,y1:s.y+s.h};const P=[[0
 function rcur(d,R){const t={e:0,se:45,s:90,sw:135,w:180,nw:225,n:270,ne:315},a=(((t[d]+R)%180)+180)%180;return['ew','nwse','ns','nesw'][Math.round(a/45)%4]+'-resize'}
 function rotKnob(x,y,z,at){const r=2.8/z;return`<circle ${at} cx="${x}" cy="${y}" r="${6.5/z}" fill="#fff" stroke="#1473e6" stroke-width="${1.5/z}" style="cursor:grab"/><path d="M${x+r} ${y}A${r} ${r} 0 1 1 ${x} ${y-r}" fill="none" stroke="#1473e6" stroke-width="${1.3/z}" style="pointer-events:none"/><path d="M${x-1.3/z} ${y-r-1.8/z}L${x+1.5/z} ${y-r}L${x-1.3/z} ${y-r+1.8/z}Z" fill="#1473e6" style="pointer-events:none"/>`}
 function lrotInfo(l){const A=anc(l.a),B=anc(l.b);if(!A||!B)return null;const fa=!l.a.id,fb=!l.b.id;if(!fa&&!fb)return null;let P,F;if(fa&&fb){P={x:(A.x+B.x)/2,y:(A.y+B.y)/2};F=B}else if(fa){P=B;F=A}else{P=A;F=B}return{A,B,P,F,fa,fb,both:fa&&fb}}
-function setAngle(v){v=+v;if(!Number.isFinite(v))return;const a=((v%360)+360)%360;S.forEach(s=>{if(sel.has(s.id)&&!s.locked){if(a)s.r=a;else delete s.r}});render();commit()}
-function rotBy(d){S.forEach(s=>{if(sel.has(s.id)&&!s.locked){const a=((((s.r||0)+d)%360)+360)%360;if(a)s.r=a;else delete s.r}});render();commit()}
+function setAngle(v){v=+v;if(!Number.isFinite(v))return;const a=((v%360)+360)%360;S.forEach(s=>{if(sel.has(s.id)&&!s.locked&&s.t!='org'){if(a)s.r=a;else delete s.r}});render();commit()}
+function rotBy(d){S.forEach(s=>{if(sel.has(s.id)&&!s.locked&&s.t!='org'){const a=((((s.r||0)+d)%360)+360)%360;if(a)s.r=a;else delete s.r}});render();commit()}
 function syncAng(){const ai=$('#angI');if(ai&&document.activeElement!==ai&&sel.size==1){const s=S.find(q=>q.id==[...sel][0]);if(s)ai.value=Math.round(s.r||0)}}
 function port(s,d){const[dx,dy]=DIR[d],p=rotPt(s,s.w/2+dx*s.w/2,s.h/2+dy*s.h/2);let ex=dx,ey=dy;if(s.r){const a=rad(s),c=Math.cos(a),n=Math.sin(a),rx=dx*c-dy*n,ry=dx*n+dy*c;if(Math.abs(rx)>=Math.abs(ry)){ex=Math.sign(rx);ey=0}else{ex=0;ey=Math.sign(ry)}}return{x:p.x,y:p.y,dx:ex,dy:ey}}
 function anc(e){if(e.id){const s=S.find(q=>q.id==e.id);return s?port(s,e.side):null}return{x:e.x,y:e.y,dx:0,dy:0,f:1}}
@@ -270,8 +333,8 @@ return`<g data-line="${l.id}"><path d="${r.d}" fill="none" stroke="transparent" 
 function overlay(){const z=view.z;let h='';const ps=new Set([...sel].filter(i=>S.some(s=>s.id==i)));if(hover)ps.add(hover);if(drag&&(drag.k=='conn'||drag.k=='le'))S.forEach(s=>ps.add(s.id));
 const hs=sel.size==1?S.find(s=>s.id==[...sel][0]):null;
 S.forEach(s=>{const dv=/div/.test(s.t);if(sel.has(s.id))h+=`<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}"${s.r?` transform="rotate(${s.r} ${s.x+s.w/2} ${s.y+s.h/2})"`:''} fill="none" stroke="#1473e6" stroke-width="${1.5/z}" stroke-dasharray="${4/z}" style="pointer-events:none"/>`;
-if(!dv&&!window.roMode&&ps.has(s.id))for(const d in DIR){const p=port(s,d);h+=`<circle data-port="${s.id}:${d}" cx="${p.x}" cy="${p.y}" r="${5/z}" fill="#fff" stroke="#1473e6" stroke-width="${1.6/z}" style="cursor:crosshair"/>`}});
-if(hs&&!hs.locked&&!window.roMode){const hl=hs.t=='hdiv'?['w','e']:hs.t=='vdiv'?['n','s']:['nw','n','ne','e','se','s','sw','w'],R=hs.r||0,cx=hs.x+hs.w/2,cy=hs.y+hs.h/2,ry=hs.y-26/z;let g2='';hl.forEach(d=>{const x=hs.x+(d.includes('w')?0:d.includes('e')?hs.w:hs.w/2),y=hs.y+(d.includes('n')?0:d.includes('s')?hs.h:hs.h/2),q=4/z;g2+=`<rect data-h="${d}" x="${x-q}" y="${y-q}" width="${2*q}" height="${2*q}" fill="#fff" stroke="#1473e6" stroke-width="${1.5/z}" style="cursor:${rcur(d,R)}"/>`});
+if(!dv&&s.t!='org'&&!window.roMode&&ps.has(s.id))for(const d in DIR){const p=port(s,d);h+=`<circle data-port="${s.id}:${d}" cx="${p.x}" cy="${p.y}" r="${5/z}" fill="#fff" stroke="#1473e6" stroke-width="${1.6/z}" style="cursor:crosshair"/>`}});
+if(hs&&!hs.locked&&!window.roMode&&hs.t!='org'){const hl=hs.t=='hdiv'?['w','e']:hs.t=='vdiv'?['n','s']:['nw','n','ne','e','se','s','sw','w'],R=hs.r||0,cx=hs.x+hs.w/2,cy=hs.y+hs.h/2,ry=hs.y-26/z;let g2='';hl.forEach(d=>{const x=hs.x+(d.includes('w')?0:d.includes('e')?hs.w:hs.w/2),y=hs.y+(d.includes('n')?0:d.includes('s')?hs.h:hs.h/2),q=4/z;g2+=`<rect data-h="${d}" x="${x-q}" y="${y-q}" width="${2*q}" height="${2*q}" fill="#fff" stroke="#1473e6" stroke-width="${1.5/z}" style="cursor:${rcur(d,R)}"/>`});
 g2+=`<line x1="${cx}" y1="${hs.y}" x2="${cx}" y2="${ry}" stroke="#1473e6" stroke-width="${1.2/z}" style="pointer-events:none"/>`+rotKnob(cx,ry,z,'data-rot="1"');h+=`<g transform="rotate(${R} ${cx} ${cy})">${g2}</g>`;
 if(drag&&drag.k=='rot'&&drag.s===hs){const lp=rotPt(hs,hs.w/2,-48/z);h+=`<text x="${lp.x}" y="${lp.y}" text-anchor="middle" dominant-baseline="central" font-size="${12/z}" font-weight="600" fill="#1473e6" stroke="#fff" stroke-width="${3.5/z}" paint-order="stroke" style="pointer-events:none">${Math.round(R)}°</text>`}}
 L.forEach(l=>{if(!sel.has(l.id)||window.roMode)return;const A=anc(l.a),B=anc(l.b);if(A&&B)[['a',A],['b',B]].forEach(([e,p])=>h+=`<circle data-le="${l.id}:${e}" cx="${p.x}" cy="${p.y}" r="${5/z}" fill="#1473e6" stroke="#fff" stroke-width="${1.5/z}" style="cursor:move"/>`)});
@@ -279,20 +342,21 @@ if(sel.size==1&&!window.roMode&&!(drag&&drag.k=='le')){const l=L.find(q=>sel.has
 if(drag&&drag.k=='conn'){const r=route({type:lineType,a:drag.from,b:{x:drag.cur.x,y:drag.cur.y}});if(r)h+=`<path d="${r.d}" fill="none" stroke="#1473e6" stroke-width="${2/z}" stroke-dasharray="${5/z}" style="pointer-events:none"/>`}
 if(drag&&drag.k=='box'){const b=drag.box;h+=`<rect x="${Math.min(b.x0,b.x1)}" y="${Math.min(b.y0,b.y1)}" width="${Math.abs(b.x1-b.x0)}" height="${Math.abs(b.y1-b.y0)}" fill="#1473e61a" stroke="#1473e6" stroke-width="${1/z}"/>`}
 return h}
-function render(){world.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.z})`);const g=$('#gr');g.style.display=grid?'':'none';$('#gp').setAttribute('patternTransform',`translate(${view.x} ${view.y}) scale(${view.z})`);
+function render(){if(window.orgUI&&!sel.has(window.orgUI.sid)&&!(drag&&drag.k=='orgd'))window.orgUI=null;world.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.z})`);const g=$('#gr');g.style.display=grid?'':'none';$('#gp').setAttribute('patternTransform',`translate(${view.x} ${view.y}) scale(${view.z})`);
 world.innerHTML=S.map(rShape).join('')+L.map(rLine).join('')+overlay();$('#zl').textContent=Math.round(view.z*100)+'%';$('#empty').hidden=S.length>0;$('#bg').classList.toggle('on',grid);
-const sg=[...sel].join();if(sg!=psig){psig=sg;props();if(!editing)closePop()}ftbUpdate();syncAng()}
+const sg=[...sel].join()+(window.orgUI&&window.orgUI.sel||'');if(sg!=psig){psig=sg;props();if(!editing)closePop()}ftbUpdate();syncAng()}
 function props(){const it=[...S,...L].filter(i=>sel.has(i.id)),s0=it.find(i=>i.t),l0=it.find(i=>i.type);let h='';
 if(!it.length)h='<span class="lbl">Select a shape or line to style it. Pick a colour, border, font or arrow style here.</span>';
 if(s0)h+=`<span class="lbl">Fill</span>`+SW.map(c=>`<button class="sw" style="background:${c}" onclick="setP('fill','${c}')"></button>`).join('')+`<input type="color" value="${s0.fill}" oninput="setP('fill',this.value)"><span class="lbl">Border</span><input type="color" value="${s0.stroke}" oninput="setP('stroke',this.value)"><select onchange="setP('sw',+this.value)">${[0,1,1.5,2,3,4].map(v=>`<option ${v==s0.sw?'selected':''}>${v}</option>`).join('')}</select><span class="lbl">Font</span><select onchange="setP('fs',+this.value)">${[10,12,14,16,20,24,32].map(v=>`<option ${v==s0.fs?'selected':''}>${v}</option>`).join('')}</select>`;
 const ao=v=>['None','Arrow','Open','Dot','Diamond'].map((n,i)=>`<option value="${i}" ${i==v?'selected':''}>${n}</option>`).join('');
-{const ns=it.filter(i=>i.t&&!i.locked);if(ns.length)h+=`<span class="sep"></span><span class="lbl">Rotate</span>`+(ns.length==1?`<input type="number" id="angI" value="${Math.round(ns[0].r||0)}" min="-360" max="360" step="5" title="Angle in degrees" style="width:62px" onchange="setAngle(this.value)">`:'')+`<button title="Rotate left 90°" onclick="rotBy(-90)">↺ 90°</button><button title="Rotate right 90°" onclick="rotBy(90)">↻ 90°</button><button title="Reset rotation" onclick="setAngle(0)">Reset</button>`}
+if(s0&&s0.t=='org'&&it.filter(i=>i.t).length==1){const u=window.orgUI,has=u&&u.sid==s0.id&&u.sel;h+=`<span class="lbl">Org chart</span><select title="Card layout" onchange="orgSet('lay',this.value)"><option value="top" ${s0.org.lay!='left'?'selected':''}>Photo on top</option><option value="left" ${s0.org.lay=='left'?'selected':''}>Photo on left</option></select><select title="Photo shape" onchange="orgSet('shp',this.value)"><option value="circle" ${s0.org.shp!='square'?'selected':''}>Round photo</option><option value="square" ${s0.org.shp=='square'?'selected':''}>Square photo</option></select>`+(has&&!window.roMode?`<button onclick="orgEditSel()">Edit text</button><button onclick="orgPhoto()">Photo…</button><button onclick="orgSet('rmph')">Remove photo</button><button onclick="orgDelSel()">Delete person</button>`:`<span class="lbl">Click a person to edit, add or drag them. Double-click to rename.</span>`)}
+{const ns=it.filter(i=>i.t&&!i.locked&&i.t!='org');if(ns.length)h+=`<span class="sep"></span><span class="lbl">Rotate</span>`+(ns.length==1?`<input type="number" id="angI" value="${Math.round(ns[0].r||0)}" min="-360" max="360" step="5" title="Angle in degrees" style="width:62px" onchange="setAngle(this.value)">`:'')+`<button title="Rotate left 90°" onclick="rotBy(-90)">↺ 90°</button><button title="Rotate right 90°" onclick="rotBy(90)">↻ 90°</button><button title="Reset rotation" onclick="setAngle(0)">Reset</button>`}
 if(l0)h+=`<span class="lbl">Line</span><input type="color" value="${l0.color}" oninput="setP('color',this.value)"><select onchange="setP('type',this.value);lineType=this.value;lt()">${LT.map(t=>`<option value="${t[0]}" ${t[0]==l0.type?'selected':''}>${t[1]}</option>`).join('')}</select><select onchange="setP('dash',+this.value)"><option value="0">Solid</option><option value="1" ${l0.dash==1?'selected':''}>Dashed</option><option value="2" ${l0.dash==2?'selected':''}>Dotted</option></select><select onchange="setP('lw',+this.value)">${[1,2,3,4,6].map(v=>`<option ${v==l0.lw?'selected':''}>${v}</option>`).join('')}</select><span class="lbl">Start</span><select onchange="setP('sa',+this.value)">${ao(l0.sa)}</select><span class="lbl">End</span><select onchange="setP('sb',+this.value)">${ao(l0.sb)}</select>`;
 if(it.length)h+=`<span class="sep"></span><button onclick="order(1)">To front</button><button onclick="order(0)">To back</button><button onclick="dup()">Duplicate</button><button onclick="del()">Delete</button>`;
 $('#props').innerHTML=h}
 function setP(k,v){[...S,...L].forEach(i=>{if(sel.has(i.id)&&k in i)i[k]=v});render();clearTimeout(tm);tm=setTimeout(commit,350)}
 function order(f){const pick=a=>{const x=a.filter(i=>sel.has(i.id)),r=a.filter(i=>!sel.has(i.id));return f?[...r,...x]:[...x,...r]};S=pick(S);L=pick(L);commit();render()}
-function add(t,x,y,o={}){const[w,h]=DS[t]||[120,64];const s={id:uid(),t,x,y,w,h,fill:DF[t]||'#ffffff',stroke:DSK[t]||'#222222',sw:1.5,text:'',fs:14,...o};S.push(s);return s}
+function add(t,x,y,o={}){const[w,h]=DS[t]||[120,64];const s={id:uid(),t,x,y,w,h,fill:DF[t]||'#ffffff',stroke:DSK[t]||'#222222',sw:1.5,text:'',fs:14,...o};if(t=='org'&&!s.org){s.org=orgInit();orgFit(s)}S.push(s);return s}
 function conn(a,sa,b,sb,o={}){const l={id:uid(),type:lineType,a:{id:a.id,side:sa},b:{id:b.id,side:sb},color:'#222222',dash:0,sa:0,sb:1,lw:2,text:'',...o};L.push(l);return l}
 function addShape(t,at){const r=svg.getBoundingClientRect(),c=at||wpt({clientX:r.left+r.width/2,clientY:r.top+r.height/2}),[w,h]=DS[t]||[120,64],o=(S.length%6)*12;const s=add(t,sn(c.x-w/2+o),sn(c.y-h/2+o),{text:t=='sticky'?'Note':t=='lane'||t=='lanev'?'Lane':/div|^cont|^br|^sq|frame|^tbl|table|^arr/.test(t)?'':'Text'});sel=new Set([s.id]);commit();render()}
 function wpt(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left-view.x)/view.z,y:(e.clientY-r.top-view.y)/view.z}}
@@ -301,7 +365,9 @@ function endAt(p){const s=hit(p);if(!s)return{x:sn(p.x),y:sn(p.y)};let b='t',bd=
 svg.addEventListener('contextmenu',e=>e.preventDefault());
 svg.addEventListener('pointerdown',e=>{if(editing)endEdit();closePop();const p=wpt(e),t=e.target,sh=e.shiftKey;svg.setPointerCapture(e.pointerId);
 if(e.button==1||e.button==2||hand||space){drag={k:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y};return}
-const po=t.closest('[data-port]'),hd=t.closest('[data-h]'),le=t.closest('[data-le]'),sp=t.closest('[data-id]'),ln=t.closest('[data-line]'),rx=t.closest('[data-rx]'),lk=t.closest('[data-lnk]'),cm=t.closest('[data-cm]');
+const po=t.closest('[data-port]'),hd=t.closest('[data-h]'),le=t.closest('[data-le]'),sp=t.closest('[data-id]'),ln=t.closest('[data-line]'),rx=t.closest('[data-rx]'),lk=t.closest('[data-lnk]'),cm=t.closest('[data-cm]'),oc=t.closest('[data-oc]'),op=t.closest('[data-op]');
+if(op){const q=op.dataset.op.split('|');orgAdd(q[0],q[1],q[2]);return}
+if(oc){const q=oc.dataset.oc.split('|');if(orgDown(e,p,q[0],q[1]))return}else if(window.orgUI&&window.orgUI.sel){window.orgUI.sel=null}
 if(cm){window.openCm&&window.openCm(cm.dataset.cm);return}
 if(rx){const q=rx.dataset.rx.split('|');react(q[1],[q[0]]);return}
 if(lk){sel=new Set([lk.dataset.lnk]);render();popName='linkview';buildPop();ftbUpdate();return}
@@ -328,20 +394,21 @@ if(k.includes('w')){w=Math.max(12,sn(o.w-dx));x=o.x+o.w-w}if(k.includes('n')){h=
 if(d.s.r){const fx=k.includes('w')?1:k.includes('e')?0:.5,fy=k.includes('n')?1:k.includes('s')?0:.5,q0=rotPt({x:o.x,y:o.y,w:o.w,h:o.h,r:d.s.r},fx*o.w,fy*o.h),q1=rotPt({x,y,w,h,r:d.s.r},fx*w,fy*h);x+=q0.x-q1.x;y+=q0.y-q1.y}Object.assign(d.s,{x,y,w,h});render()}
 else if(d.k=='rot'){let a=d.r0+(Math.atan2(p.y-d.c.y,p.x-d.c.x)-d.a0)*180/Math.PI;a=((a%360)+360)%360;const n15=Math.round(a/15)*15,n45=Math.round(a/45)*45;a=e.shiftKey?n15:Math.abs(a-n45)<3?n45:Math.round(a);a=a%360;if(a)d.s.r=a;else delete d.s.r;render()}
 else if(d.k=='lrot'){let dl=Math.atan2(p.y-d.P.y,p.x-d.P.x)-d.a0;if(e.shiftKey){const st=Math.PI/12;dl=Math.round((d.ref+dl)/st)*st-d.ref}const c=Math.cos(dl),n=Math.sin(dl),R=q=>({x:d.P.x+(q.x-d.P.x)*c-(q.y-d.P.y)*n,y:d.P.y+(q.x-d.P.x)*n+(q.y-d.P.y)*c});if(d.fa)d.l.a=R(d.o.a);if(d.fb)d.l.b=R(d.o.b);render()}
+else if(d.k=='orgd'){if(!d.on&&Math.hypot(p.x-d.p0.x,p.y-d.p0.y)*view.z>=6){d.on=true;d.sub=orgSub(d.s.org,d.nid);d.base=orgLay(d.s,{skip:d.sub})}if(d.on){d.x=p.x-d.s.x;d.y=p.y-d.s.y;d.slot=orgSlot(d.s,d.vis||d.base,{x:d.x,y:d.y},d.slot);d.vis=orgLay(d.s,{skip:d.sub,ghost:d.slot});window.orgUI={sid:d.s.id,sel:d.nid,drag:d};render()}}
 else if(d.k=='conn'){d.cur=p;render()}
 else if(d.k=='le'){d.l[d.end]={x:p.x,y:p.y};render()}
 else if(d.k=='box'){d.box.x1=p.x;d.box.y1=p.y;const b=d.box,x0=Math.min(b.x0,b.x1),x1=Math.max(b.x0,b.x1),y0=Math.min(b.y0,b.y1),y1=Math.max(b.y0,b.y1);sel=new Set(S.filter(s=>{const b=bnds(s);return b.x0<x1&&b.x1>x0&&b.y0<y1&&b.y1>y0}).map(s=>s.id));render()}});
 svg.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d)return;const p=wpt(e);
 if(d.k=='conn'){if(Math.hypot(p.x-d.p0.x,p.y-d.p0.y)*view.z>8){const l=conn({id:d.from.id},d.from.side,{id:0},'t',{b:endAt(p),sa:lineType=='cyc'?1:0});l.a=d.from;sel=new Set([l.id]);commit()}}
 else if(d.k=='le'){d.l[d.end]=endAt(p);commit()}
-else if(d.k=='move'){if(d.moved)commit()}else if(d.k=='rs'||d.k=='rot'||d.k=='lrot')commit();
+else if(d.k=='move'){if(d.moved)commit()}else if(d.k=='rs'||d.k=='rot'||d.k=='lrot')commit();else if(d.k=='orgd')orgDrop(d);
 render()});
 svg.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey){const r=svg.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)}else{view.x-=e.deltaX;view.y-=e.deltaY;render()}},{passive:false});
 function zoomAt(f,cx,cy){const z=Math.min(4,Math.max(.15,view.z*f)),k=z/view.z;view.x=cx-(cx-view.x)*k;view.y=cy-(cy-view.y)*k;view.z=z;render()}
 function zoom(f){const r=svg.getBoundingClientRect();zoomAt(f,r.width/2,r.height/2)}
 function bbox(pad=0){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const pt=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};S.forEach(s=>{const b=bnds(s);pt(b.x0,b.y0);pt(b.x1,b.y1)});L.forEach(l=>[l.a,l.b].forEach(e=>e.x!==undefined&&pt(e.x,e.y)));if(x0>1e8)return{x:0,y:0,w:400,h:300};return{x:x0-pad,y:y0-pad,w:x1-x0+2*pad,h:y1-y0+2*pad}}
 function fit(){const b=bbox(40),r=svg.getBoundingClientRect();view.z=Math.min(1.5,r.width/b.w,r.height/b.h);view.x=(r.width-b.w*view.z)/2-b.x*view.z;view.y=(r.height-b.h*view.z)/2-b.y*view.z;render()}
-function startEdit(id){if(window.roMode)return;const s=S.find(q=>q.id==id),l=L.find(q=>q.id==id),z=view.z;if(s&&(/div/.test(s.t)||s.locked))return;editing=id;let x,y,w,h;
+function startEdit(id){if(window.roMode)return;const s=S.find(q=>q.id==id),l=L.find(q=>q.id==id),z=view.z;if(s&&s.t=='org'){const u=window.orgUI;if(u&&u.sid==s.id&&u.sel)orgEdit(s,u.sel);return}if(s&&(/div/.test(s.t)||s.locked))return;editing=id;let x,y,w,h;
 if(s){x=s.x;y=s.y;w=s.w;h=s.t=='lane'?30:s.h}else{const m=route(l).mid;w=120;h=30;x=m.x-60;y=m.y-15}
 Object.assign(ta.style,{display:'block',left:x*z+view.x+'px',top:y*z+view.y+'px',width:w*z+'px',height:h*z+'px',fontSize:(s?(s.fs||autoFs(s)):13)*z+'px',fontFamily:'inherit',fontWeight:400,fontStyle:'normal',textDecoration:'none',textAlign:'center',color:'#111',background:'#fff'});
 ta.style.transform=s&&s.r?`rotate(${s.r}deg)`:'';ta.style.transformOrigin=s?`${w*z/2}px ${s.h*z/2}px`:'';ta.value=(s||l).text;if(s){styleTa(s);sel=new Set([s.id]);popName='text';buildPop()}ta.focus();ta.select();ftbUpdate()}
@@ -354,6 +421,7 @@ function paste(){if(!clip)return;const c=JSON.parse(clip),m={};sel=new Set();c.S
 function dup(){copy();paste()}
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const c=e.ctrlKey||e.metaKey,k=e.key;
 if(window.roMode&&(k=='Delete'||k=='Backspace'||k=='Enter'||k=='F2'||k.startsWith('Arrow')||(c&&/^[zyvdx]$/i.test(k)))){e.preventDefault();return}
+if(window.orgUI&&window.orgUI.sel&&(k=='Delete'||k=='Backspace')){const os=S.find(x=>x.id==window.orgUI.sid);if(os&&!os.locked){orgDel(os,window.orgUI.sel);e.preventDefault();return}}
 if(k==' '){space=true;e.preventDefault()}else if(k=='Delete'||k=='Backspace'){del();e.preventDefault()}
 else if(c&&k=='z'){e.shiftKey?redo():undo();e.preventDefault()}else if(c&&k=='y'){redo();e.preventDefault()}
 else if(c&&k=='c')copy();else if(c&&k=='v')paste();else if(c&&k=='d'){dup();e.preventDefault()}
@@ -367,7 +435,7 @@ function restore(j){const o=JSON.parse(j);S=o.S;L=o.L;sel.clear();psig='x';rende
 function undo(){if(hi>0){hi--;restore(hist[hi])}}function redo(){if(hi<hist.length-1){hi++;restore(hist[hi])}}
 function sample(){S=[];L=[];sel.clear();const a=add('term',250,30,{text:'Start'}),b=add('rect',240,130,{text:'Receive order',w:140}),c=add('diamond',235,240,{text:'In stock?',w:150,h:90}),d=add('rect',240,400,{text:'Ship order',w:140,fill:'#e2f7e1'}),e=add('term',250,510,{text:'End',fill:'#fdecec'}),f=add('rect',500,257,{text:'Backorder',fill:'#ffd117'}),g=add('sticky',20,120,{text:'Orders arrive via web or phone'});
 conn(a,'b',b,'t');conn(b,'b',c,'t');conn(c,'b',d,'t',{text:'Yes'});conn(d,'b',e,'t');conn(c,'r',f,'l',{text:'No'});conn(f,'t',b,'r',{type:'elbow',dash:1,color:'#d4520a'});conn(g,'r',b,'l',{type:'curve',dash:2,sb:2});commit();fit()}
-function svgStr(){const o=sel,cm0=window.cmMap;sel=new Set();window.cmMap={};const b=bbox(30),inner=S.map(rShape).join('')+L.map(rLine).join('');sel=o;window.cmMap=cm0;
+function svgStr(){const o=sel,cm0=window.cmMap,ou0=window.orgUI;sel=new Set();window.cmMap={};window.orgUI=null;const b=bbox(30),inner=S.map(rShape).join('')+L.map(rLine).join('');sel=o;window.cmMap=cm0;window.orgUI=ou0;
 return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${b.w}" height="${b.h}" font-family="system-ui,sans-serif">${$('defs').innerHTML.replace(/<pattern[\s\S]*?<\/pattern>/,'')}<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="#fff"/>${inner}</svg>`}
 function openExp(){$('#modal').style.display='flex';$('#js').value=JSON.stringify({S,L});const s=svgStr(),im=new Image(),b=bbox(30);im.onload=()=>{try{const c=document.createElement('canvas');c.width=b.w*2;c.height=b.h*2;const x=c.getContext('2d');x.scale(2,2);x.drawImage(im,0,0,b.w,b.h);$('#pimg').src=c.toDataURL('image/png')}catch(e){$('#pimg').src=im.src}};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
 function cp(id){const t=$('#'+id);t.select();try{navigator.clipboard.writeText(t.value).catch(()=>document.execCommand('copy'))}catch(e){try{document.execCommand('copy')}catch(_){}}}
@@ -427,9 +495,10 @@ if(s.locked)h+=`<text x="-4" y="-4" font-size="12" style="pointer-events:none">�
 /* sidebar library */
 const CAT=[['Standard',[['text','Text'],['rect','Rectangle'],['sticky','Sticky note'],['card','Card'],['code','Code block'],['frame','Frame'],['table','Table']]],
 ['Flowchart',[['rect','Process'],['diamond','Decision'],['term','Terminator'],['predef','Predefined process'],['doc','Document'],['multidoc','Multiple documents'],['manin','Manual input'],['hex','Preparation'],['para','Data'],['cyl','Database'],['hcyl','Direct data'],['intstore','Internal storage'],['tape','Paper tape'],['manop','Manual operation'],['dshape','Delay'],['display','Display'],['merge','Merge'],['circle','Connector'],['sumj','Summing junction'],['orj','Or'],['offpage','Off-page link'],['brR','Annotation right'],['brL','Annotation left'],['sqR','Bracket right'],['sqL','Bracket left'],['tblc','Columns'],['tblr','Rows']]],
+['Org chart',[['org','Org chart']]],
 ['Containers',[['lane','Swimlane'],['lanev','Vertical lane'],['contrect','Container'],['contround','Rounded container'],['contell','Oval container'],['contpill','Pill container'],['brace','Braces'],['brack','Brackets']]],
 ['Shapes',[['round','Rounded rectangle'],['triangle','Triangle'],['pentagon','Pentagon'],['hexr','Hexagon'],['octagon','Octagon'],['cross','Cross'],['cloud','Cloud'],['arrR','Arrow right'],['arrD','Arrow down'],['arrL','Arrow left'],['arrU','Arrow up'],['arrLR','Arrow left-right'],['arrUD','Arrow up-down'],['tag','Tag'],['chevron','Chevron'],['star','Star'],['diamond','Diamond'],['hdiv','Horizontal line'],['vdiv','Vertical line']]]];
-function thumbSvg(t){const[w,h]=DS[t]||[120,64],k=Math.min(34/w,26/h);if(t=='text')return'<svg width="34" height="26" viewBox="0 0 34 26" style="color:#222"><text x="17" y="21" text-anchor="middle" font-size="22" font-family="serif" fill="currentColor">T</text></svg>';
+function thumbSvg(t){if(t=='org')return'<svg width="34" height="26" viewBox="0 0 34 26" fill="none" stroke="#222" stroke-width="1.4"><rect x="12" y="1.5" width="10" height="7" rx="1"/><rect x="2" y="17.5" width="10" height="7" rx="1"/><rect x="22" y="17.5" width="10" height="7" rx="1"/><path d="M17 8.5V13M7 17.5V13H27V17.5"/></svg>';const[w,h]=DS[t]||[120,64],k=Math.min(34/w,26/h);if(t=='text')return'<svg width="34" height="26" viewBox="0 0 34 26" style="color:#222"><text x="17" y="21" text-anchor="middle" font-size="22" font-family="serif" fill="currentColor">T</text></svg>';
 return`<svg width="34" height="26" viewBox="-2 -2 ${w+4} ${h+4}" preserveAspectRatio="xMidYMid meet" style="color:#222">${geo(t,w,h,`fill="${DF[t]&&DF[t]!='none'?DF[t]:'#fff'}" stroke="#222" stroke-width="${1.6/k}"`)}</svg>`}
 $('#lib').innerHTML=CAT.map(([n,it],i)=>`<div class="sec"><button class="sh" onclick="this.parentNode.classList.toggle('cl')"><span>${n}</span><i>⌃</i></button><div class="pal">${it.map(([t,l])=>`<button draggable="true" data-n="${l.toLowerCase()}" ondragstart="event.dataTransfer.setData('text/plain','${t}')" onclick="addShape('${t}')" title="${l}">${thumbSvg(t)}</button>`).join('')}</div></div>`).join('');
 $('#shq').oninput=e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#lib .pal button').forEach(b=>b.style.display=!q||b.dataset.n.includes(q)?'':'none');document.querySelectorAll('#lib .sec').forEach(x=>{x.style.display=[...x.querySelectorAll('.pal button')].some(b=>b.style.display!='none')?'':'none';if(q)x.classList.remove('cl')})};
@@ -550,7 +619,7 @@ if(q.dash==1||q.dash==2)c.dash=+q.dash;{const r0=((num(q.r,0,-3600,3600)%360)+36
 if(q.list==1||q.list==2)c.list=+q.list;['b','i','u','st'].forEach(k=>{if(q[k])c[k]=1});if(q.al=='l'||q.al=='r')c.al=q.al;if(q.va=='t'||q.va=='b')c.va=q.va;if(q.locked)c.locked=true;if(typeof q.src=='string'&&q.src.length<9e5&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(q.src))c.src=q.src;
 if(q.link&&typeof q.link.url=='string'&&/^(https?:\/\/|mailto:)/i.test(q.link.url))c.link={text:String(q.link.text||'').slice(0,200),url:q.link.url.slice(0,1000)};
 if(q.rx&&typeof q.rx=='object'){c.rx={};Object.keys(q.rx).slice(0,12).forEach(e=>{const a=q.rx[e];if(Array.isArray(a)&&a.length)c.rx[e.slice(0,8)]=a.slice(0,50).map(x=>String(x).slice(0,120))})}
-S2.push(c)});
+if(q.t=='org'){c.org=orgClean(q.org);orgFit(c)}S2.push(c)});
 const end=e=>{if(!e||typeof e!='object')return null;if(e.id!==undefined)return idOk(e.id)&&ids.has(e.id)&&/^[trbl]$/.test(e.side)?{id:e.id,side:e.side}:null;return{x:num(e.x,0,-1e5,1e5),y:num(e.y,0,-1e5,1e5)}},L2=[];
 (Array.isArray(o.L)?o.L.slice(0,3000):[]).forEach(l=>{if(!l||!idOk(l.id))return;const a=end(l.a),b=end(l.b);if(!a||!b)return;L2.push({id:ids.has(l.id)?l.id+'x':l.id,type:['straight','elbow','curve','cyc'].includes(l.type)?l.type:'elbow',a,b,color:okC(l.color,'#222222'),dash:[0,1,2].includes(+l.dash)?+l.dash:0,sa:num(l.sa,0,0,4)|0,sb:num(l.sb,1,0,4)|0,lw:num(l.lw,2,.5,12),text:String(l.text||'').slice(0,300)})});
 const v=o.view||{};return{S:S2,L:L2,nid:Math.max(+o.nid||1,1+Math.max(0,...[...S2,...L2].map(i=>parseInt(String(i.id).replace(/\D/g,''))||0))),view:{x:num(v.x,40,-1e6,1e6),y:num(v.y,30,-1e6,1e6),z:num(v.z,1,.15,4)}}}
